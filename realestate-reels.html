@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>탑뱅커 · 부동산 릴스 일괄 등록 (매주 목요일 자동발행)</title>
+<style>
+  :root{--navy:#1B3A5C;--blue:#2997FF;--teal:#2E8B8B;--offwhite:#F7F9FC;--white:#fff;--line:#E2E8F0;--muted:#64748B;--ok:#1B6B4A;--danger:#C0392B;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--offwhite);color:var(--navy);font-family:-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:660px;margin:0 auto;padding:40px 20px 80px;}
+  .topline{height:4px;background:var(--blue);border-radius:2px;}
+  header{padding:26px 0 22px;border-bottom:1px solid var(--line);margin-bottom:28px;}
+  .brand{font-size:13px;letter-spacing:3px;color:var(--blue);font-weight:700;text-transform:uppercase;}
+  h1{font-size:24px;margin:8px 0 4px;font-weight:800;letter-spacing:-.4px;}
+  .sub{color:var(--muted);font-size:14px;margin:0;line-height:1.6;}
+  .field{margin-bottom:22px;}
+  .label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;}
+  .hint{color:var(--muted);font-size:12px;font-weight:400;}
+  input[type=password]{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;font-family:inherit;color:var(--navy);background:var(--white);outline:none;}
+  input[type=password]:focus{border-color:var(--teal);}
+  .remember{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted);}
+  .remember input{width:16px;height:16px;accent-color:var(--teal);}
+  .drop{border:2px dashed var(--line);border-radius:14px;background:var(--white);padding:34px 20px;text-align:center;cursor:pointer;transition:all .15s;}
+  .drop:hover{border-color:var(--teal);background:#FBFDFE;}
+  .drop.over{border-color:var(--blue);background:#F3F9FF;}
+  .drop .big{font-size:15px;font-weight:700;}
+  .drop .small{font-size:12.5px;color:var(--muted);margin-top:6px;}
+  .drop .mark{font-size:22px;color:var(--blue);display:block;margin-bottom:10px;}
+  .list{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+  .row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--white);padding:10px 12px;font-size:13px;}
+  .row .num{min-width:26px;height:26px;background:var(--navy);color:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;}
+  .row .term{font-weight:700;}
+  .row .fn{color:var(--muted);font-size:12px;margin-left:auto;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .row.bad{border-color:#F2C6C2;background:#FCEDEC;}
+  .row.bad .num{background:var(--danger);}
+  .meta{font-size:12.5px;color:var(--muted);margin-top:10px;}
+  .btn{width:100%;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:800;cursor:pointer;background:var(--navy);color:#fff;letter-spacing:.3px;transition:background .15s;margin-top:24px;}
+  .btn:hover:not(:disabled){background:#14304d;}
+  .btn:disabled{background:#9AA8B8;cursor:default;}
+  .btn .accent{color:var(--blue);}
+  .btn.ghost{background:var(--white);color:var(--navy);border:1px solid var(--line);font-size:14px;font-weight:700;margin-top:12px;}
+  .btn.ghost:hover:not(:disabled){border-color:var(--teal);background:#FBFDFE;}
+  .prog{margin-top:18px;display:none;}
+  .prog.show{display:block;}
+  .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;}
+  .bar>i{display:block;height:100%;width:0;background:var(--teal);transition:width .15s;}
+  .ptext{font-size:13px;color:var(--muted);margin-top:8px;text-align:center;}
+  .result{margin-top:20px;border-radius:12px;padding:18px;display:none;background:#ECF7F2;border:1px solid #BFE6D5;color:var(--ok);line-height:1.6;}
+  .result.show{display:block;}
+  .errbox{margin-top:18px;border-radius:12px;padding:14px 16px;font-size:14px;background:#FCEDEC;border:1px solid #F2C6C2;color:#8A2A20;display:none;line-height:1.6;}
+  .errbox.show{display:block;}
+  .statusbox{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--white);padding:14px 16px;display:none;font-size:13px;}
+  .statusbox.show{display:block;}
+  .srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .srow:last-child{border-bottom:none;}
+  .srow .dot{width:9px;height:9px;border-radius:50%;}
+  .footnote{margin-top:30px;font-size:12px;color:var(--muted);text-align:center;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="topline"></div>
+<div class="wrap">
+  <header>
+    <div class="brand">탑뱅커</div>
+    <h1>부동산 릴스 일괄 등록</h1>
+    <p class="sub">영상 여러 개를 한 번에 올리면, 본문·해시태그가 자동으로 붙어 <strong>매주 목요일 오전 9시</strong>에 하나씩 자동 발행됩니다. (@topbanker99)</p>
+  </header>
+
+  <div class="field">
+    <label class="label" for="secret">발행 비밀키 <span class="hint">— Vercel PUBLISH_SECRET</span></label>
+    <input type="password" id="secret" placeholder="비밀키 입력" autocomplete="off" />
+    <label class="remember"><input type="checkbox" id="remember" /> 이 브라우저에 저장</label>
+  </div>
+
+  <div class="field">
+    <label class="label">부동산 릴스 영상 <span class="hint">— 파일명 앞 번호로 본문이 자동 매칭됩니다 (예: 01_LTV_….mp4)</span></label>
+    <div class="drop" id="drop">
+      <span class="mark">&#9650;</span>
+      <div class="big">영상들을 끌어다 놓거나 클릭해서 선택</div>
+      <div class="small">여러 개 한 번에 선택 가능 · MP4 세로 영상</div>
+    </div>
+    <input type="file" id="file" accept="video/mp4,video/quicktime,video/webm" multiple hidden />
+    <div class="list" id="list"></div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <button class="btn" id="go" disabled>업로드하고 <span class="accent">자동발행 등록</span></button>
+  <div class="prog" id="prog"><div class="bar"><i id="bar"></i></div><div class="ptext" id="ptext"></div></div>
+  <div class="result" id="result"></div>
+  <div class="errbox" id="errbox"></div>
+
+  <button class="btn ghost" id="statusBtn">현재 등록·발행 상태 보기</button>
+  <div class="statusbox" id="statusbox"></div>
+
+  <div class="footnote">
+    등록 후 매주 목요일 자동 발행됩니다. 순서대로 하나씩 올라가며, 23개가 모두 나가면 자동으로 멈춰요.<br />
+    다시 이 페이지에서 새 영상을 등록하면 이어서 발행됩니다.
+  </div>
+</div>
+
+<script>
+/* ===== blob-client (브라우저 업로드 모듈, 인라인 내장) ===== */
+var VercelBlobClient=(()=>{var Je=Object.create;var H=Object.defineProperty;var je=Object.getOwnPropertyDescriptor;var Qe=Object.getOwnPropertyNames;var Ze=Object.getPrototypeOf,et=Object.prototype.hasOwnProperty;var L=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(r){throw t=0,r}},tt=(e,t)=>{for(var r in t)H(e,r,{get:t[r],enumerable:!0})},ie=(e,t,r,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let i of Qe(t))!et.call(e,i)&&i!==r&&H(e,i,{get:()=>t[i],enumerable:!(n=je(t,i))||n.enumerable});return e};var F=(e,t,r)=>(r=e!=null?Je(Ze(e)):{},ie(t||!e||!e.__esModule?H(r,"default",{value:e,enumerable:!0}):r,e)),rt=e=>ie(H({},"__esModule",{value:!0}),e);var ce=L((nr,se)=>{se.exports=function(t){return t!=null&&t.constructor!=null&&typeof t.constructor.isBuffer=="function"&&t.constructor.isBuffer(t)}});var fe=L((ar,de)=>{function v(e,t){typeof t=="boolean"&&(t={forever:t}),this._originalTimeouts=JSON.parse(JSON.stringify(e)),this._timeouts=e,this._options=t||{},this._maxRetryTime=t&&t.maxRetryTime||1/0,this._fn=null,this._errors=[],this._attempts=1,this._operationTimeout=null,this._operationTimeoutCb=null,this._timeout=null,this._operationStart=null,this._timer=null,this._options.forever&&(this._cachedTimeouts=this._timeouts.slice(0))}de.exports=v;v.prototype.reset=function(){this._attempts=1,this._timeouts=this._originalTimeouts.slice(0)};v.prototype.stop=function(){this._timeout&&clearTimeout(this._timeout),this._timer&&clearTimeout(this._timer),this._timeouts=[],this._cachedTimeouts=null};v.prototype.retry=function(e){if(this._timeout&&clearTimeout(this._timeout),!e)return!1;var t=new Date().getTime();if(e&&t-this._operationStart>=this._maxRetryTime)return this._errors.push(e),this._errors.unshift(new Error("RetryOperation timeout occurred")),!1;this._errors.push(e);var r=this._timeouts.shift();if(r===void 0)if(this._cachedTimeouts)this._errors.splice(0,this._errors.length-1),r=this._cachedTimeouts.slice(-1);else return!1;var n=this;return this._timer=setTimeout(function(){n._attempts++,n._operationTimeoutCb&&(n._timeout=setTimeout(function(){n._operationTimeoutCb(n._attempts)},n._operationTimeout),n._options.unref&&n._timeout.unref()),n._fn(n._attempts)},r),this._options.unref&&this._timer.unref(),!0};v.prototype.attempt=function(e,t){this._fn=e,t&&(t.timeout&&(this._operationTimeout=t.timeout),t.cb&&(this._operationTimeoutCb=t.cb));var r=this;this._operationTimeoutCb&&(this._timeout=setTimeout(function(){r._operationTimeoutCb()},r._operationTimeout)),this._operationStart=new Date().getTime(),this._fn(this._attempts)};v.prototype.try=function(e){console.log("Using RetryOperation.try() is deprecated"),this.attempt(e)};v.prototype.start=function(e){console.log("Using RetryOperation.start() is deprecated"),this.attempt(e)};v.prototype.start=v.prototype.try;v.prototype.errors=function(){return this._errors};v.prototype.attempts=function(){return this._attempts};v.prototype.mainError=function(){if(this._errors.length===0)return null;for(var e={},t=null,r=0,n=0;n<this._errors.length;n++){var i=this._errors[n],a=i.message,o=(e[a]||0)+1;e[a]=o,o>=r&&(t=i,r=o)}return t}});var pe=L(B=>{var nt=fe();B.operation=function(e){var t=B.timeouts(e);return new nt(t,{forever:e&&(e.forever||e.retries===1/0),unref:e&&e.unref,maxRetryTime:e&&e.maxRetryTime})};B.timeouts=function(e){if(e instanceof Array)return[].concat(e);var t={retries:10,factor:2,minTimeout:1*1e3,maxTimeout:1/0,randomize:!1};for(var r in e)t[r]=e[r];if(t.minTimeout>t.maxTimeout)throw new Error("minTimeout is greater than maxTimeout");for(var n=[],i=0;i<t.retries;i++)n.push(this.createTimeout(i,t));return e&&e.forever&&!n.length&&n.push(this.createTimeout(i,t)),n.sort(function(a,o){return a-o}),n};B.createTimeout=function(e,t){var r=t.randomize?Math.random()+1:1,n=Math.round(r*Math.max(t.minTimeout,1)*Math.pow(t.factor,e));return n=Math.min(n,t.maxTimeout),n};B.wrap=function(e,t,r){if(t instanceof Array&&(r=t,t=null),!r){r=[];for(var n in e)typeof e[n]=="function"&&r.push(n)}for(var i=0;i<r.length;i++){var a=r[i],o=e[a];e[a]=function(c){var f=B.operation(t),u=Array.prototype.slice.call(arguments,1),m=u.pop();u.push(function(p){f.retry(p)||(p&&(arguments[0]=f.mainError()),m.apply(this,arguments))}),f.attempt(function(){c.apply(e,u)})}.bind(e,o),e[a].options=t}}});var me=L((lr,he)=>{he.exports=pe()});var be=L((sr,we)=>{var ot=me();function at(e,t){function r(n,i){var a=t||{},o;"randomize"in a||(a.randomize=!0),o=ot.operation(a);function l(u){i(u||new Error("Aborted"))}function c(u,m){if(u.bail){l(u);return}o.retry(u)?a.onRetry&&a.onRetry(u,m):i(o.mainError())}function f(u){var m;try{m=e(l,u)}catch(p){c(p,u);return}Promise.resolve(m).then(n).catch(function(h){c(h,u)})}o.attempt(f)}return new Promise(r)}we.exports=at});var Y=L((ur,ge)=>{function it(e,t){if(typeof e!="function")throw new TypeError(`Expected the first argument to be a \`function\`, got \`${typeof e}\`.`);let r,n=0;return function(...a){clearTimeout(r);let o=Date.now(),l=o-n,c=t-l;c<=0?(n=o,e.apply(this,a)):r=setTimeout(()=>{n=Date.now(),e.apply(this,a)},c)}}ge.exports=it});var er={};tt(er,{upload:()=>Ke});function le(){if(typeof navigator<"u"&&navigator.product==="ReactNative")return!0;if(typeof process<"u"){let e=process.type;return e==="renderer"||e==="worker"?!1:!!(process.versions&&process.versions.node)}return!1}var Ce=F(ce(),1);var ue={toWeb(){throw new Error("Vercel Blob: Sorry, we cannot get a Readable stream in this environment. If you see this message please open an issue here: https://github.com/vercel/storage/ with details on your environment.")}};var Oe=F(be(),1);var x=globalThis.fetch.bind(globalThis);var De=F(Y(),1),Ge=F(Y(),1),lt=new Promise(e=>{try{let t=new Uint8Array([104,101,108,108,111]);new Blob([t]).text().then(n=>{e(n==="hello")}).catch(()=>{e(!1)})}catch{e(!1)}});async function Be(e){if(e instanceof ReadableStream)return e;if(e instanceof Blob)return e.stream();if(Pe(e))return ue.toWeb(e);let t;return e instanceof ArrayBuffer?t=new Uint8Array(e):ct(e)?t=e:t=st(e),await lt?new Blob([t]).stream():new ReadableStream({start(r){r.enqueue(t),r.close()}})}function Pe(e){return typeof e=="object"&&typeof e.pipe=="function"&&e.readable&&typeof e._read=="function"&&typeof e._readableState=="object"}function st(e){return new TextEncoder().encode(e)}function ct(e){return(0,Ce.default)(e)}var ut=Symbol.for("@vercel/request-context"),dt=()=>{var e,t,r;return(r=(t=(e=globalThis[ut])==null?void 0:e.get)==null?void 0:t.call(e))!=null?r:{}};function ft(e){try{let t=process.env[e];return typeof t=="string"&&t.trim()!==""?t.trim():void 0}catch{return}}function pt(){var e;let t=(e=dt().headers)==null?void 0:e["x-vercel-oidc-token"];return typeof t=="string"&&t.trim()!==""?t.trim():ft("VERCEL_OIDC_TOKEN")}var ht=/^((-|\+)?(\d+(?:\.\d+)?)) *(kb|mb|gb|tb|pb)$/i,mt={b:1,kb:1024,mb:1<<20,gb:1<<30,tb:1024**4,pb:1024**5};function y(e){if(typeof e=="number"&&!Number.isNaN(e))return e;if(typeof e!="string")return null;let t=ht.exec(e),r,n="b";if(!t)r=parseInt(e,10);else{let[,i,,,a]=t;if(!i)return null;r=parseFloat(i),a&&(n=a.toLowerCase())}return Number.isNaN(r)?null:Math.floor(mt[n]*r)}var wt="https://vercel.com/api/blob";function ve(e){try{let t=process.env[e];return typeof t=="string"&&t.trim()!==""?t.trim():void 0}catch{return}}function J(e){let[,,,t=""]=e.split("_");return t}function bt(e){let t=e.replace(/-/g,"+").replace(/_/g,"/"),r=4-t.length%4;if(r!==4&&(t+="=".repeat(r)),typeof atob=="function")return atob(t);if(typeof Buffer<"u")return Buffer.from(t,"base64").toString("utf8");throw new s("Cannot decode base64: no atob or Buffer available.")}function gt(e){let t=e.indexOf(".");if(t<0)throw new s("Invalid delegation token format.");let r=e.slice(0,t),n;try{n=JSON.parse(bt(r))}catch{throw new s("Invalid delegation token payload.")}if(!n.storeId||typeof n.storeId!="string")throw new s("Delegation token payload is missing `storeId`.");return j(n.storeId)}function j(e){return e.startsWith("store_")?e.slice(6):e}function vt(e){var t,r;if(e?.presignedUrlPayload)return{kind:"presigned",storeId:gt(e.presignedUrlPayload.delegationToken)};if(e?.token){let o=J(e.token);return{kind:"readWrite",token:e.token,storeId:o}}let n=(t=e?.oidcToken)==null?void 0:t.trim(),i=n||pt();if(i){let o=(r=e?.storeId)==null?void 0:r.trim();if(o)return{kind:"oidc",token:i,storeId:j(o)};let l=ve("BLOB_STORE_ID");if(l)return{kind:"oidc",token:i,storeId:j(l)};if(n)throw new s("oidcToken was passed, but no storeId was found. Pass a `storeId` option or set `BLOB_STORE_ID` to use OIDC auth")}let a=ve("BLOB_READ_WRITE_TOKEN");if(a){let o=J(a);return{kind:"readWrite",token:a,storeId:o}}throw new s("No blob credentials found. Pass a `token` option, set `BLOB_READ_WRITE_TOKEN`, or use `oidcToken` (or `VERCEL_OIDC_TOKEN`) with `storeId` or `BLOB_STORE_ID`.")}var s=class extends Error{constructor(e){super(`Vercel Blob: ${e}`)}};function ee(e){if(typeof e!="object"||e===null)return!1;let t=Object.getPrototypeOf(e);return(t===null||t===Object.prototype||Object.getPrototypeOf(t)===null)&&!(Symbol.toStringTag in e)&&!(Symbol.iterator in e)}var yt=["//"],Le=(()=>{if(le())return!0;if(Q().startsWith("http://localhost"))return!1;let t=!1,r=new Request(Q(),{body:new ReadableStream,method:"POST",get duplex(){return t=!0,"half"}}).headers.has("Content-Type");return t&&!r})();function Q(e=""){let t=null;try{t=process.env.VERCEL_BLOB_API_URL||process.env.NEXT_PUBLIC_VERCEL_BLOB_API_URL}catch{}return`${t||wt}${e}`}var ye=typeof TextEncoder=="function"?new TextEncoder:null;function q(e){return e?typeof e=="string"?ye?ye.encode(e).byteLength:new Blob([e]).size:"byteLength"in e&&typeof e.byteLength=="number"?e.byteLength:"size"in e&&typeof e.size=="number"?e.size:0:0}var _t=(e,t)=>{let r=new Uint8Array(0);return new TransformStream({transform(n,i){let a=new Uint8Array(r.length+n.byteLength);for(a.set(r),a.set(new Uint8Array(n),r.length),r=a;r.length>=e;){let o=r.slice(0,e);i.enqueue(o),t?.(o.byteLength),r=r.slice(e)}},flush(n){r.length>0&&(n.enqueue(r),t?.(r.byteLength))}})};function xe(e){return globalThis.ReadableStream&&e instanceof ReadableStream}function Ie(e){return!!(xe(e)||Pe(e))}var Et=(e,t)=>{let r=new URL(e);for(let[n,i]of Object.entries(t.params))r.searchParams.set(n,i);return r.searchParams.set("vercel-blob-delegation",t.delegationToken),r.searchParams.set("vercel-blob-signature",t.signature),r.toString()};var Ae=!1,_e,Ee;try{((_e=process.env.DEBUG)!=null&&_e.includes("blob")||(Ee=process.env.NEXT_PUBLIC_DEBUG)!=null&&Ee.includes("blob"))&&(Ae=!0)}catch{}function g(e,...t){Ae&&console.debug(`vercel-blob: ${e}`,...t)}var Ue,Ut=(Ue=globalThis.DOMException)!=null?Ue:(()=>{try{atob("~")}catch(e){return Object.getPrototypeOf(e).constructor}})(),Tt=Object.prototype.toString,kt=e=>Tt.call(e)==="[object Error]",Rt=new Set(["network error","Failed to fetch","NetworkError when attempting to fetch resource.","The Internet connection appears to be offline.","Load failed","Network request failed","fetch failed","terminated"]);function St(e){return e&&kt(e)&&e.name==="TypeError"&&typeof e.message=="string"?e.message==="Load failed"?e.stack===void 0:Rt.has(e.message):!1}var Me=typeof x=="function",Ct=Me&&Le,Bt=64*1024,Te=async({input:e,init:t,onUploadProgress:r})=>{g("using fetch");let n;if(t.body)if(r){let a=await Be(t.body),o=0,l=_t(Bt,c=>{o+=c,r(o)});n=a.pipeThrough(l)}else n=t.body;let i=Le&&n&&Ie(n)?"half":void 0;return x(e,{...t,...t.body?{body:n}:{},duplex:i})},ke=typeof XMLHttpRequest<"u",Re=async({input:e,init:t,onUploadProgress:r})=>{g("using xhr");let n=null;return t.body&&(xe(t.body)?n=await new Response(t.body).blob():n=t.body),new Promise((i,a)=>{let o=new XMLHttpRequest;if(o.open(t.method||"GET",e.toString(),!0),r&&o.upload.addEventListener("progress",l=>{l.lengthComputable&&r(l.loaded)}),o.onload=()=>{var l;if((l=t.signal)!=null&&l.aborted){a(new DOMException("The user aborted the request.","AbortError"));return}let c=new Headers;o.getAllResponseHeaders().trim().split(/[\r\n]+/).forEach(m=>{let p=m.split(": "),h=p.shift(),w=p.join(": ");h&&c.set(h.toLowerCase(),w)});let u=new Response(o.response,{status:o.status,statusText:o.statusText,headers:c});i(u)},o.onerror=()=>{a(new TypeError("Network request failed"))},o.ontimeout=()=>{a(new TypeError("Network request timed out"))},o.onabort=()=>{a(new DOMException("The user aborted a request.","AbortError"))},t.headers&&new Headers(t.headers).forEach((c,f)=>{o.setRequestHeader(f,c)}),t.signal&&(t.signal.addEventListener("abort",()=>{o.abort()}),t.signal.aborted)){o.abort();return}o.send(n)})},Pt=async({input:e,init:t,onUploadProgress:r})=>{if(r){if(Ct)return Te({input:e,init:t,onUploadProgress:r});if(ke)return Re({input:e,init:t,onUploadProgress:r})}if(Me)return Te({input:e,init:t});if(ke)return Re({input:e,init:t});throw new Error("No request implementation available")},Se=950,Lt=class extends s{constructor(){super("Access denied, please provide a valid token for this resource.")}},xt=class extends s{constructor(e){super(e??"OIDC is enabled for this project, but not for this token's environment.")}},It=class extends s{constructor(e){super(`Content type mismatch, ${e}.`)}},Ot=class extends s{constructor(e){super(`Pathname mismatch, ${e}. Check the pathname used in upload() or put() matches the one from the client token.`)}},At=class extends s{constructor(){super("Client token has expired.")}},Mt=class extends s{constructor(e){super(`File is too large, ${e}.`)}},Nt=class extends s{constructor(){super("This store does not exist.")}},$t=class extends s{constructor(){super("This store has been suspended.")}},Ne=class extends s{constructor(){super("Unknown error, please visit https://vercel.com/help.")}},Vt=class extends s{constructor(){super("The requested blob does not exist")}},G=class extends s{constructor(){super("The blob service is currently not available. Please try again.")}},Dt=class extends s{constructor(e){super(`Too many requests please lower the number of concurrent requests ${e?` - try again in ${e} seconds`:""}.`),this.retryAfter=e??0}},Ht=class extends s{constructor(){super("The request was aborted.")}},Ft=class extends s{constructor(){super("Precondition failed: ETag mismatch.")}},qt=12;function Gt(){let e=null;try{e=process.env.VERCEL_BLOB_API_VERSION_OVERRIDE||process.env.NEXT_PUBLIC_VERCEL_BLOB_API_VERSION_OVERRIDE}catch{}return`${e??qt}`}function Kt(){try{let e=process.env.VERCEL_BLOB_RETRIES||"10";return parseInt(e,10)}catch{return 10}}function zt(e){let t=e.headers.get("retry-after");return new Dt(t?parseInt(t,10):void 0)}async function Wt(e){var t,r,n;let i,a;try{let l=await e.json();i=(r=(t=l.error)==null?void 0:t.code)!=null?r:"unknown_error",a=(n=l.error)==null?void 0:n.message}catch{i="unknown_error"}a?.includes("contentType")&&a.includes("is not allowed")&&(i="content_type_not_allowed"),a?.includes('"pathname"')&&a.includes("does not match the token payload")&&(i="client_token_pathname_mismatch"),a==="Token expired"&&(i="client_token_expired"),a?.includes("the file length cannot be greater than")&&(i="file_too_large"),a?.startsWith("OIDC is enabled for this project, but not for the")&&a.includes("environment.")&&(i="oidc_environment_not_allowed");let o;switch(i){case"store_suspended":o=new $t;break;case"forbidden":o=new Lt;break;case"oidc_environment_not_allowed":o=new xt(a);break;case"content_type_not_allowed":o=new It(a);break;case"client_token_pathname_mismatch":o=new Ot(a);break;case"client_token_expired":o=new At;break;case"file_too_large":o=new Mt(a);break;case"not_found":o=new Vt;break;case"client_token_not_allowed":o=new s(a??"This operation is not available when using a client token. Use a read\u2013write or OIDC token on the server.");break;case"store_not_found":o=new Nt;break;case"bad_request":o=new s(a??"Bad request");break;case"service_unavailable":o=new G;break;case"rate_limited":o=zt(e);break;case"precondition_failed":o=new Ft;break;default:o=new Ne;break}return{code:i,error:o}}async function K(e,t,r){let n=Gt(),i=vt(r),a=i.kind==="presigned"?void 0:i.token,o=Xt(),l=Q(e);r?.presignedUrlPayload&&(l=Et(l,r.presignedUrlPayload));let c=`${i.storeId}:${Date.now()}:${Math.random().toString(16).slice(2)}`,f=0,u=0,m=0,p=r?.onUploadProgress||Yt();t.body&&p&&(u=q(t.body)),r?.onUploadProgress&&r.onUploadProgress({loaded:0,total:u,percentage:0});let h=await(0,Oe.default)(async w=>{let S;try{S=await Pt({input:l,init:{...t,headers:{"x-api-blob-request-id":c,"x-vercel-blob-store-id":i.storeId,"x-api-blob-request-attempt":String(f),"x-api-version":n,...p?{"x-content-length":String(u)}:{},...a!==void 0?{authorization:`Bearer ${a}`}:{},...o,...t.headers}},onUploadProgress:r?.onUploadProgress?b=>{var T;let k=u!==0?u:b;m=b;let C=u>0?Number((b/k*100).toFixed(2)):0;C===100&&u>0||(T=r.onUploadProgress)==null||T.call(r,{loaded:b,total:k,percentage:C})}:void 0})}catch(b){if(b instanceof Ut&&b.name==="AbortError"){w(new Ht);return}if(St(b))throw b;if(b instanceof TypeError){w(b);return}throw b}if(S.ok)return S;let{code:U,error:_}=await Wt(S);if(U==="unknown_error"||U==="service_unavailable"||U==="internal_server_error")throw _;w(_)},{retries:Kt(),onRetry:w=>{w instanceof Error&&g(`retrying API request to ${e}`,w.message),f=f+1}});if(!h)throw new Ne;return r?.onUploadProgress&&r.onUploadProgress({loaded:m,total:m,percentage:100}),await h.json()}function Xt(){let e={};try{"VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API"in process.env&&process.env.VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API!==void 0?e["x-proxy-through-alternative-api"]=process.env.VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API:"NEXT_PUBLIC_VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API"in process.env&&process.env.NEXT_PUBLIC_VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API!==void 0&&(e["x-proxy-through-alternative-api"]=process.env.NEXT_PUBLIC_VERCEL_BLOB_PROXY_THROUGH_ALTERNATIVE_API)}catch{}return e}function Yt(){try{return process.env.VERCEL_BLOB_USE_X_CONTENT_LENGTH==="1"}catch{return!1}}var P={cacheControlMaxAge:"x-cache-control-max-age",addRandomSuffix:"x-add-random-suffix",allowOverwrite:"x-allow-overwrite",contentType:"x-content-type",access:"x-vercel-blob-access",ifMatch:"x-if-match"};function A(e,t){let r={};if(r[P.access]=t.access,e.includes("contentType")&&t.contentType&&(r[P.contentType]=t.contentType),e.includes("addRandomSuffix")&&t.addRandomSuffix!==void 0&&(r[P.addRandomSuffix]=t.addRandomSuffix?"1":"0"),e.includes("ifMatch")&&t.ifMatch){if(t.allowOverwrite===!1)throw new s("ifMatch and allowOverwrite: false are contradictory. ifMatch is used for conditional overwrites, which requires allowOverwrite to be true.");r[P.ifMatch]=t.ifMatch,e.includes("allowOverwrite")&&t.allowOverwrite===void 0&&(r[P.allowOverwrite]="1")}return e.includes("allowOverwrite")&&t.allowOverwrite!==void 0&&(r[P.allowOverwrite]=t.allowOverwrite?"1":"0"),e.includes("cacheControlMaxAge")&&t.cacheControlMaxAge!==void 0&&(r[P.cacheControlMaxAge]=t.cacheControlMaxAge.toString()),r}async function M({pathname:e,options:t,extraChecks:r,getToken:n}){if(!e)throw new s("pathname is required");if(e.length>Se)throw new s(`pathname is too long, maximum length is ${Se}`);for(let i of yt)if(e.includes(i))throw new s(`pathname cannot contain "${i}", please encode it if needed`);if(!t)throw new s("missing options, see usage");if(t.access!=="public"&&t.access!=="private")throw new s('access must be "private" or "public", see https://vercel.com/docs/vercel-blob');return r&&r(t),n&&(t.token=await n(e,t)),t}function $e({allowedOptions:e,getToken:t,extraChecks:r}){return async(n,i,a)=>{let o=await M({pathname:n,options:a,extraChecks:r,getToken:t}),l=A(e,o);return te({uploadId:o.uploadId,key:o.key,pathname:n,headers:l,options:o,parts:i})}}async function te({uploadId:e,key:t,pathname:r,parts:n,headers:i,options:a}){let o=new URLSearchParams({pathname:r});try{let l=await K(`/mpu?${o.toString()}`,{method:"POST",headers:{...i,"content-type":"application/json","x-mpu-action":"complete","x-mpu-upload-id":e,"x-mpu-key":encodeURIComponent(t)},body:JSON.stringify(n),signal:a.abortSignal},a);return g("mpu: complete",l),l}catch(l){throw l instanceof TypeError&&(l.message==="Failed to fetch"||l.message==="fetch failed")?new G:l}}function Ve({allowedOptions:e,getToken:t,extraChecks:r}){return async(n,i)=>{let a=await M({pathname:n,options:i,extraChecks:r,getToken:t}),o=A(e,a),l=await re(n,o,a);return{key:l.key,uploadId:l.uploadId}}}async function re(e,t,r){g("mpu: create","pathname:",e);let n=new URLSearchParams({pathname:e});try{let i=await K(`/mpu?${n.toString()}`,{method:"POST",headers:{...t,"x-mpu-action":"create"},signal:r.abortSignal},r);return g("mpu: create",i),i}catch(i){throw i instanceof TypeError&&(i.message==="Failed to fetch"||i.message==="fetch failed")?new G:i}}function He({allowedOptions:e,getToken:t,extraChecks:r}){return async(n,i,a)=>{let o=await M({pathname:n,options:a,extraChecks:r,getToken:t}),l=A(e,o);if(ee(i))throw new s("Body must be a string, buffer or stream. You sent a plain JavaScript object, double check what you're trying to upload.");return{etag:(await ne({uploadId:o.uploadId,key:o.key,pathname:n,part:{blob:i,partNumber:o.partNumber},headers:l,options:o})).etag,partNumber:o.partNumber}}}async function ne({uploadId:e,key:t,pathname:r,headers:n,options:i,internalAbortController:a=new AbortController,part:o}){var l,c,f;let u=new URLSearchParams({pathname:r}),m=K(`/mpu?${u.toString()}`,{signal:a.signal,method:"POST",headers:{...n,"x-mpu-action":"upload","x-mpu-key":encodeURIComponent(t),"x-mpu-upload-id":e,"x-mpu-part-number":o.partNumber.toString()},body:o.blob},i);function p(){a.abort()}(l=i.abortSignal)!=null&&l.aborted?p():(c=i.abortSignal)==null||c.addEventListener("abort",p);let h=await m;return(f=i.abortSignal)==null||f.removeEventListener("abort",p),h}var Fe=typeof window<"u"?6:8,Z=8*1024*1024,O=Fe*Z*2;function Jt({uploadId:e,key:t,pathname:r,stream:n,headers:i,options:a,totalToLoad:o}){g("mpu: upload init","key:",t);let l=new AbortController;return new Promise((c,f)=>{let u=[],m=[],p=n.getReader(),h=0,w=!1,S=1,U=!1,_=0,b=!1,T=0,k=[],C=0,W,oe={};a.onUploadProgress&&(W=(0,De.default)(()=>{var d;let E=Object.values(oe).reduce((V,D)=>V+D,0),R=o||E,I=o>0?Number(((E/o||E)*100).toFixed(2)):0;(d=a.onUploadProgress)==null||d.call(a,{loaded:E,total:R,percentage:I})},150)),ae().catch($);async function ae(){for(g("mpu: upload read start","activeUploads:",h,"currentBytesInMemory:",`${y(_)}/${y(O)}`,"bytesSent:",y(T)),w=!0;_<O&&!U;)try{let{value:d,done:E}=await p.read();if(E){b=!0,g("mpu: upload read consumed the whole stream"),k.length>0?(u.push({partNumber:S++,blob:new Blob(k,{type:"application/octet-stream"})}),X()):h===0&&(p.releaseLock(),c(m)),w=!1;return}_+=d.byteLength;let R=0;for(;R<d.byteLength;){let I=Z-C,V=Math.min(R+I,d.byteLength),D=d.slice(R,V);k.push(D),C+=D.byteLength,R=V,C===Z&&(u.push({partNumber:S++,blob:new Blob(k,{type:"application/octet-stream"})}),k=[],C=0,X())}}catch(d){$(d)}g("mpu: upload read end","activeUploads:",h,"currentBytesInMemory:",`${y(_)}/${y(O)}`,"bytesSent:",y(T)),w=!1}async function Ye(d){h++,g("mpu: upload send part start","partNumber:",d.partNumber,"size:",d.blob.size,"activeUploads:",h,"currentBytesInMemory:",`${y(_)}/${y(O)}`,"bytesSent:",y(T));try{let E=a.onUploadProgress?I=>{oe[d.partNumber]=I.loaded,W&&W()}:void 0,R=await ne({uploadId:e,key:t,pathname:r,headers:i,options:{...a,onUploadProgress:E},internalAbortController:l,part:d});if(g("mpu: upload send part end","partNumber:",d.partNumber,"activeUploads",h,"currentBytesInMemory:",`${y(_)}/${y(O)}`,"bytesSent:",y(T)),U)return;if(m.push({partNumber:d.partNumber,etag:R.etag}),_-=d.blob.size,h--,T+=d.blob.size,u.length>0&&X(),b){h===0&&(p.releaseLock(),c(m));return}w||ae().catch($)}catch(E){$(E)}}function X(){if(!U)for(g("send parts","activeUploads",h,"partsToUpload",u.length);h<Fe&&u.length>0;){let d=u.shift();d&&Ye(d)}}function $(d){U||(U=!0,l.abort(),p.releaseLock(),d instanceof TypeError&&(d.message==="Failed to fetch"||d.message==="fetch failed")?f(new G):f(d))}})}function qe({allowedOptions:e,getToken:t,extraChecks:r}){return async(n,i)=>{let a=await M({pathname:n,options:i,extraChecks:r,getToken:t}),o=A(e,a),l=await re(n,o,a);return{key:l.key,uploadId:l.uploadId,async uploadPart(c,f){if(ee(f))throw new s("Body must be a string, buffer or stream. You sent a plain JavaScript object, double check what you're trying to upload.");return{etag:(await ne({uploadId:l.uploadId,key:l.key,pathname:n,part:{partNumber:c,blob:f},headers:o,options:a})).etag,partNumber:c}},async complete(c){return te({uploadId:l.uploadId,key:l.key,pathname:n,parts:c,headers:o,options:a})}}}}async function jt(e,t,r,n){g("mpu: init","pathname:",e,"headers:",r);let i={...n,onUploadProgress:void 0};if(n.maximumSizeInBytes!==void 0&&!Ie(t)&&q(t)>n.maximumSizeInBytes)throw new s(`Body size of ${q(t)} bytes exceeds the maximum allowed size of ${n.maximumSizeInBytes} bytes`);let a=await re(e,r,i),o=q(t),l=await Be(t),c=await Jt({uploadId:a.uploadId,key:a.key,pathname:e,stream:l,headers:r,options:n,totalToLoad:o});return await te({uploadId:a.uploadId,key:a.key,pathname:e,parts:c,headers:r,options:i})}function z({allowedOptions:e,getToken:t,getPresignedUrlPayload:r,extraChecks:n}){return async function(a,o,l){if(!o)throw new s("body is required");if(ee(o))throw new s("Body must be a string, buffer or stream. You sent a plain JavaScript object, double check what you're trying to upload.");let c=await M({pathname:a,options:l,extraChecks:n,getToken:t}),f=await r?.(a,c),u={...c,presignedUrlPayload:f},m=A(e,c);if(c.multipart===!0)return jt(a,o,m,u);let p=c.onUploadProgress?(0,Ge.default)(c.onUploadProgress,100):void 0,h=new URLSearchParams({pathname:a}),w=await K(`/?${h.toString()}`,{method:"PUT",body:o,headers:m,signal:c.abortSignal},{...u,onUploadProgress:p});return{url:w.url,downloadUrl:w.downloadUrl,pathname:w.pathname,contentType:w.contentType,contentDisposition:w.contentDisposition,etag:w.etag}}}var hr=365*24*60*60;var mr=new TextEncoder;function N(e){return function(r){if(!r.token.startsWith("vercel_blob_client_"))throw new s(`${e} must be called with a client token`);if(r.addRandomSuffix!==void 0||r.allowOverwrite!==void 0||r.cacheControlMaxAge!==void 0)throw new s(`${e} doesn't allow \`addRandomSuffix\`, \`cacheControlMaxAge\` or \`allowOverwrite\`. Configure these options at the server side when generating client tokens.`)}}var Nr=z({allowedOptions:["contentType"],extraChecks:N("client/`put`")}),$r=Ve({allowedOptions:["contentType"],extraChecks:N("client/`createMultipartUpload`")}),Vr=qe({allowedOptions:["contentType"],extraChecks:N("client/`createMultipartUpload`")}),Dr=He({allowedOptions:["contentType"],extraChecks:N("client/`multipartUpload`")}),Hr=$e({allowedOptions:["contentType"],extraChecks:N("client/`completeMultipartUpload`")}),Ke=z({allowedOptions:["contentType"],extraChecks(e){if(e.handleUploadUrl===void 0)throw new s("client/`upload` requires the 'handleUploadUrl' parameter");if(e.addRandomSuffix!==void 0||e.allowOverwrite!==void 0||e.cacheControlMaxAge!==void 0||e.ifMatch!==void 0)throw new s("client/`upload` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite` or `ifMatch`. Configure these options at the server side when generating client tokens.")},async getToken(e,t){var r,n;return Qt({handleUploadUrl:t.handleUploadUrl,pathname:e,clientPayload:(r=t.clientPayload)!=null?r:null,multipart:(n=t.multipart)!=null?n:!1,headers:t.headers})}}),Fr=z({allowedOptions:["contentType"],extraChecks(e){if(e.handleUploadUrl===void 0)throw new s("client/`upload` requires the 'handleUploadUrl' parameter");if(e.addRandomSuffix!==void 0||e.allowOverwrite!==void 0||e.cacheControlMaxAge!==void 0||e.ifMatch!==void 0)throw new s("client/`uploadPresigned` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite` or `ifMatch`. Configure these options at the server side when generating presigned URLs.")},async getPresignedUrlPayload(e,t){var r,n;return Zt({pathname:e,handleUploadUrl:t.handleUploadUrl,clientPayload:(r=t.clientPayload)!=null?r:null,multipart:(n=t.multipart)!=null?n:!1,headers:t.headers})}});var ze={generateClientToken:"blob.generate-client-token",generatePresignedUrl:"blob.generate-presigned-url",uploadCompleted:"blob.upload-completed"};async function Qt(e){let{handleUploadUrl:t,pathname:r}=e,n=Xe(t)?t:We(t),i={type:ze.generateClientToken,payload:{pathname:r,clientPayload:e.clientPayload,multipart:e.multipart}},a=await x(n,{method:"POST",body:JSON.stringify(i),headers:{"content-type":"application/json",...e.headers},signal:e.abortSignal});if(!a.ok)throw new s("Failed to  retrieve the client token");try{let{clientToken:o}=await a.json();return o}catch{throw new s("Failed to retrieve the client token")}}async function Zt(e){let{handleUploadUrl:t,pathname:r}=e,n=Xe(t)?t:We(t),i={type:ze.generatePresignedUrl,payload:{pathname:r,clientPayload:e.clientPayload,multipart:e.multipart}},a=await x(n,{method:"POST",body:JSON.stringify(i),headers:{"content-type":"application/json",...e.headers},signal:e.abortSignal});if(!a.ok)throw new s("Failed to retrieve the presigned URL");try{let{presignedUrlPayload:o}=await a.json();if(o)return o;throw new s("Missing presignedUrlPayload")}catch(o){throw o instanceof s?o:new s("Failed to retrieve the presigned URL")}}function We(e){return new URL(e,location.href).href}function Xe(e){try{return!!new URL(e)}catch{return!1}}return rt(er);})();
+/*! Bundled license information:
+
+is-buffer/index.js:
+  (*!
+   * Determine if an object is a Buffer
+   *
+   * @author   Feross Aboukhadijeh <https://feross.org>
+   * @license  MIT
+   *)
+
+@vercel/blob/dist/chunk-3D2SZ6M2.js:
+  (*!
+   * bytes
+   * Copyright(c) 2012-2014 TJ Holowaychuk
+   * Copyright(c) 2015 Jed Watson
+   * MIT Licensed
+   *)
+*/
+
+</script>
+
+<script>
+  var CAPTIONS = {"01": {"term": "LTV (주택담보인정비율)", "caption": "주택을 담보로 돈을 빌릴 때 집값의 몇 %까지 빌려주는지를 정한 게 LTV(주택담보인정비율)예요. 집값 5억에 LTV 70%라면 최대 3억 5천만 원까지 대출이 가능하죠. 은행 필기·실무에서 DTI·DSR과 함께 반드시 나오는 핵심이라, 계산까지 확실히 잡아두세요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#LTV, #주택담보인정비율, #부동산금융, #부동산상식, #금융상식, #은행필기, #은행필기시험, #은행취업, #은행권취업, #금융권취업, #NCS, #은행NCS, #대출규제, #주택담보대출, #DTI, #DSR, #부동산용어, #경제상식, #취업준비, #탑뱅커"}, "02": {"term": "DTI (총부채상환비율)", "caption": "DTI(총부채상환비율)는 연 소득에서 대출 원리금 상환액이 차지하는 비율로, 소득 대비 얼마나 갚을 수 있는지를 보는 지표예요. 주택담보대출 원리금에 기타 대출 이자까지 더해 계산하죠. LTV·DSR과 어떻게 다른지 구분해두면 필기에서 헷갈리지 않아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#DTI, #총부채상환비율, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행필기시험, #은행취업, #은행권취업, #금융권취업, #NCS, #은행NCS, #대출규제, #DSR, #LTV, #주택담보대출, #부동산용어, #경제상식, #취업준비, #탑뱅커"}, "03": {"term": "원리금균등·원금균등상환", "caption": "대출을 갚는 방식은 크게 원리금균등과 원금균등으로 나뉘어요. 원리금균등은 매달 갚는 총액이 같고, 원금균등은 매달 갚는 원금이 같아 시간이 갈수록 상환액이 줄죠. 총이자는 보통 원금균등이 더 적어서, 이 차이를 계산 문제로 자주 물어봐요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#원리금균등상환, #원금균등상환, #대출상환방식, #부동산금융, #금융상식, #은행필기, #은행필기시험, #은행취업, #은행권취업, #금융권취업, #NCS, #은행NCS, #주택담보대출, #이자계산, #대출, #부동산용어, #경제상식, #취업준비, #금융권준비, #탑뱅커"}, "04": {"term": "전세가율", "caption": "전세가율은 집값(매매가) 대비 전세보증금의 비율이에요. 전세가율이 높을수록 세입자가 떠안는 위험이 커지고, 깡통전세로 이어질 가능성도 높아지죠. 부동산 시장을 읽는 기본 지표라 시사·면접에서 함께 알아두면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#전세가율, #전세, #매매가, #깡통전세, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #전세보증금, #임대차, #경제상식, #시사상식, #취업준비, #금융권준비, #탑뱅커"}, "05": {"term": "깡통전세", "caption": "전세보증금이 집값에 육박하거나 넘어서, 집이 경매로 넘어가도 보증금을 돌려받기 어려운 상태를 '깡통전세'라고 해요. 전세가율이 높을수록 위험이 커지죠. 뉴스에도 자주 나오고 금융권 면접 시사 질문으로 이어질 수 있어 개념을 잡아두면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#깡통전세, #전세사기, #전세가율, #부동산상식, #부동산금융, #전세보증금, #금융상식, #은행필기, #은행취업, #금융권취업, #은행권취업, #NCS, #부동산용어, #임대차, #전세, #경제상식, #시사상식, #취업준비, #금융권준비, #탑뱅커"}, "06": {"term": "갭투자", "caption": "갭투자는 매매가와 전세가의 차이(갭)만큼만 돈을 넣어 집을 사는 투자 방식이에요. 전세를 끼고 적은 자기자본으로 집을 사는 구조라, 집값이 오르면 수익이 크지만 떨어지면 위험도 커지죠. 전세가율·깡통전세와 묶어서 이해하면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#갭투자, #전세끼고매매, #전세가율, #부동산투자, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #깡통전세, #매매가, #경제상식, #시사상식, #취업준비, #금융권준비, #탑뱅커"}, "09": {"term": "전세보증금반환보증", "caption": "전세보증금반환보증은 집주인이 보증금을 돌려주지 못할 때, 보증기관이 대신 세입자에게 보증금을 돌려주는 안전장치예요. HUG·SGI 등에서 가입할 수 있죠. 깡통전세·전세사기 이슈와 함께 자주 언급돼 실무·시사 지식으로 알아두면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#전세보증금반환보증, #전세보증보험, #HUG, #깡통전세, #전세사기, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #전세보증금, #임대차, #경제상식, #시사상식, #취업준비, #금융권준비, #탑뱅커"}, "13": {"term": "브릿지론·본PF", "caption": "부동산 개발에서 사업 초기 토지 매입 등에 쓰는 단기 자금이 브릿지론, 이후 본격적인 사업비를 조달하는 게 본PF(프로젝트 파이낸싱)예요. 브릿지론에서 본PF로 넘어가지 못하면 사업이 막히죠. 최근 PF 부실 이슈로 금융권 시사 단골 주제예요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#브릿지론, #본PF, #프로젝트파이낸싱, #부동산PF, #부동산금융, #금융상식, #PF부실, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #부동산개발, #시사상식, #경제상식, #취업준비, #금융권준비, #여신, #탑뱅커"}, "15": {"term": "토지거래허가구역", "caption": "토지거래허가구역은 투기를 막기 위해 일정 규모 이상의 토지를 거래할 때 관할 관청의 허가를 받아야 하는 지역이에요. 허가 없이 계약하면 효력이 없죠. 실거주 목적만 허용되는 등 규제가 강해서, 부동산 정책 문제로 자주 나와요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#토지거래허가구역, #부동산규제, #투기억제, #부동산정책, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #실거주, #경제상식, #시사상식, #취업준비, #금융권준비, #부동산, #탑뱅커"}, "16": {"term": "조정대상지역·투기과열지구", "caption": "집값 과열을 막기 위해 정부가 지정하는 규제지역이 조정대상지역과 투기과열지구예요. 투기과열지구가 더 강한 규제로, LTV·DTI 한도와 청약·전매 제한이 더 빡빡하죠. 규제지역별로 대출 한도가 달라져서 필기에서 자주 물어봐요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#조정대상지역, #투기과열지구, #규제지역, #부동산규제, #LTV, #DTI, #부동산정책, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #청약, #경제상식, #취업준비, #탑뱅커"}, "17": {"term": "임대차3법", "caption": "임대차3법은 계약갱신청구권, 전월세상한제, 전월세신고제 세 가지를 묶어 부르는 말이에요. 세입자의 거주 안정을 강화하려는 취지죠. 시행 이후 전세시장에 미친 영향까지 함께 알아두면 시사·면접에서 강해요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#임대차3법, #계약갱신청구권, #전월세상한제, #전월세신고제, #임대차, #부동산정책, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #전세, #부동산용어, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "19": {"term": "역모기지론·주택연금", "caption": "역모기지론은 보유한 주택을 담보로 매달 연금처럼 돈을 받는 대출이에요. 우리나라 대표 상품이 주택연금이죠. 집은 있지만 소득이 부족한 고령층의 노후 대비 수단으로, 고령화 이슈와 함께 자주 다뤄져요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#역모기지론, #주택연금, #노후대비, #고령화, #주택담보대출, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #연금, #주택금융공사, #부동산용어, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "20": {"term": "보금자리론", "caption": "보금자리론은 무주택 서민의 내 집 마련을 돕는 정부 지원 장기 고정금리 주택담보대출이에요. 소득·주택가격 요건을 충족하면 낮은 고정금리로 최장 만기까지 이용할 수 있죠. 디딤돌대출과 함께 정책모기지의 대표 상품이라, 차이를 구분해두면 필기·면접에서 강해요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#보금자리론, #정책모기지, #주택담보대출, #디딤돌대출, #내집마련, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #금융권취업, #은행권취업, #NCS, #주택금융, #고정금리, #부동산용어, #경제상식, #취업준비, #금융권준비, #탑뱅커"}, "21": {"term": "디딤돌·버팀목대출", "caption": "디딤돌대출은 무주택 서민의 '내 집 마련(구입)'을, 버팀목대출은 '전세자금'을 지원하는 정부 정책 대출이에요. 둘 다 소득·자산 요건이 있고 금리가 낮죠. 구입이냐 전세냐로 나뉘는 포인트만 잡으면 헷갈리지 않아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#디딤돌대출, #버팀목대출, #정책대출, #전세자금대출, #내집마련, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #주택금융, #전세, #부동산용어, #경제상식, #취업준비, #금융권준비, #탑뱅커"}, "22": {"term": "주택청약종합저축", "caption": "주택청약종합저축은 아파트 청약 자격을 얻기 위해 가입하는 통장이에요. 국민주택과 민영주택 청약에 모두 쓸 수 있어 '종합'이라 부르죠. 납입 횟수·금액이 당첨에 영향을 줘서, 청약가점제와 함께 이해해두면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#주택청약종합저축, #청약통장, #아파트청약, #청약가점제, #내집마련, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #청약, #국민주택, #민영주택, #부동산용어, #경제상식, #취업준비, #탑뱅커"}, "23": {"term": "청약가점제", "caption": "청약가점제는 무주택기간, 부양가족 수, 청약통장 가입기간을 점수로 매겨 높은 순으로 당첨자를 정하는 방식이에요. 총 84점 만점이죠. 추첨제와 어떻게 나뉘는지, 어떤 항목이 배점이 큰지 알아두면 청약 문제를 쉽게 풀 수 있어요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#청약가점제, #청약, #무주택기간, #부양가족, #청약통장, #아파트청약, #내집마련, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #주택청약, #경제상식, #취업준비, #탑뱅커"}, "24": {"term": "분양가상한제", "caption": "분양가상한제는 아파트 분양가를 일정 수준 이하로 제한하는 제도로, 택지비와 건축비에 적정 이윤을 더해 상한을 정해요. 집값 안정이 목적이지만 공급 위축 우려도 있죠. 찬반 논리를 함께 정리하면 면접에서 활용하기 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#분양가상한제, #분양가, #부동산규제, #부동산정책, #집값안정, #아파트분양, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #청약, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "25": {"term": "공시가격", "caption": "공시가격은 정부가 매년 발표하는 부동산의 공식 가격으로, 보유세·건강보험료 등 각종 세금과 부담금의 기준이 돼요. 실거래가와는 차이가 있죠. 공시가격 현실화율 이슈와 함께 알아두면 시사 지식으로 유용해요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#공시가격, #공시지가, #보유세, #재산세, #종부세, #부동산세금, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #현실화율, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "26": {"term": "용적률·건폐율", "caption": "건폐율은 대지 면적 대비 건물 바닥 면적의 비율, 용적률은 대지 면적 대비 건물 전체 연면적의 비율이에요. 쉽게 말해 건폐율은 '얼마나 넓게', 용적률은 '얼마나 높게' 지을 수 있는지를 정하죠. 재건축 사업성을 좌우하는 핵심 개념이에요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#용적률, #건폐율, #재건축, #부동산개발, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #건축, #연면적, #대지면적, #경제상식, #취업준비, #금융권준비, #탑뱅커"}, "27": {"term": "재건축초과이익환수제", "caption": "재건축초과이익환수제는 재건축으로 조합원이 얻은 이익이 일정 기준을 넘으면 그 초과분의 일부를 부담금으로 환수하는 제도예요. 과도한 개발이익을 막자는 취지죠. 재건축 시장에 미치는 영향과 찬반을 함께 정리하면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#재건축초과이익환수제, #재건축부담금, #재건축, #부동산규제, #부동산정책, #개발이익, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #정비사업, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "29": {"term": "주택저당증권 (MBS)", "caption": "MBS(주택저당증권)는 은행이 보유한 주택담보대출 채권을 묶어 만든 유동화 증권이에요. 대출을 팔아 자금을 회수하고 다시 대출해줄 수 있게 하죠. 2008년 금융위기의 핵심 키워드라 금융권 시험·면접에서 빠지지 않아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#MBS, #주택저당증권, #자산유동화, #주택담보대출, #금융위기, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행필기시험, #은행취업, #은행권취업, #금융권취업, #NCS, #은행NCS, #유동화증권, #부동산용어, #경제상식, #취업준비, #탑뱅커"}, "31": {"term": "프롭테크", "caption": "프롭테크(PropTech)는 부동산(Property)과 기술(Technology)의 합성어로, IT를 접목해 부동산 거래·중개·관리를 혁신하는 서비스를 말해요. 시세 조회 앱, 온라인 중개 플랫폼 등이 대표적이죠. 금융과 기술이 만나는 트렌드라 면접 소재로 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#프롭테크, #PropTech, #부동산플랫폼, #핀테크, #부동산테크, #부동산금융, #금융상식, #부동산상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #디지털금융, #IT, #경제상식, #시사상식, #취업준비, #탑뱅커"}, "32": {"term": "트로피홈", "caption": "트로피홈은 부와 지위의 상징처럼 여겨지는 초고가 주택을 뜻하는 말이에요. 트로피(우승컵)처럼 소유 자체가 과시가 되는 집이죠. 초양극화·자산 트렌드를 보여주는 신조어라 시사 상식으로 가볍게 알아두면 좋아요.\n\n탑뱅커 네이버 프리미엄콘텐츠에서 전체 상식강의를 확인하세요~!\n\n#트로피홈, #초고가주택, #부동산트렌드, #자산양극화, #럭셔리부동산, #부동산상식, #부동산금융, #금융상식, #은행필기, #은행취업, #은행권취업, #금융권취업, #NCS, #부동산용어, #신조어, #경제상식, #시사상식, #취업준비, #금융권준비, #탑뱅커"}};
+  var SAVE_ENDPOINT = '/api/realestate-reel-cron?action=save';
+  var STATUS_ENDPOINT = '/api/realestate-reel-cron?action=status';
+
+  var secretEl=document.getElementById('secret');
+  var rememberEl=document.getElementById('remember');
+  var dropEl=document.getElementById('drop');
+  var fileEl=document.getElementById('file');
+  var listEl=document.getElementById('list');
+  var metaEl=document.getElementById('meta');
+  var goEl=document.getElementById('go');
+  var progEl=document.getElementById('prog');
+  var barEl=document.getElementById('bar');
+  var ptextEl=document.getElementById('ptext');
+  var resultEl=document.getElementById('result');
+  var errbox=document.getElementById('errbox');
+  var statusBtn=document.getElementById('statusBtn');
+  var statusbox=document.getElementById('statusbox');
+
+  var matched=[]; var busy=false;
+
+  try{var sv=localStorage.getItem('tb_publish_secret'); if(sv){secretEl.value=sv; rememberEl.checked=true;}}catch(e){}
+
+  function numOf(name){var m=String(name).match(/^0*(\d{1,3})/); if(!m)return null; return String(parseInt(m[1],10)).padStart(2,'0');}
+  function updateGo(){goEl.disabled = busy || !secretEl.value.trim() || matched.length===0;}
+  secretEl.addEventListener('input',updateGo);
+
+  function addFiles(fl){
+    if(busy)return;
+    Array.prototype.slice.call(fl).forEach(function(f){
+      var isVid=(f.type||'').indexOf('video/')===0 || /\.(mp4|mov|webm|m4v)$/i.test(f.name||'');
+      if(!isVid)return;
+      var num=numOf(f.name);
+      if(matched.some(function(x){return x.num===num && num!==null;}))return;
+      matched.push({num:num, file:f, cap:(num&&CAPTIONS[num])?CAPTIONS[num]:null});
+    });
+    matched.sort(function(a,b){var an=a.num?parseInt(a.num,10):999,bn=b.num?parseInt(b.num,10):999; return an-bn;});
+    render();
+  }
+  function render(){
+    listEl.innerHTML='';
+    matched.forEach(function(m){
+      var div=document.createElement('div');
+      var ok=!!m.cap;
+      div.className='row'+(ok?'':' bad');
+      var term=ok?m.cap.term:'본문 없음 — 파일명 번호를 확인하세요';
+      div.innerHTML='<span class="num">'+(m.num||'?')+'</span><span class="term">'+term+'</span><span class="fn">'+(m.file.name||'')+'</span>';
+      listEl.appendChild(div);
+    });
+    var okCount=matched.filter(function(m){return m.cap;}).length;
+    var bad=matched.length-okCount;
+    metaEl.textContent = matched.length? (okCount+'개 매칭됨'+(bad?(' · '+bad+'개는 본문 없음(제외됨)'):'')+' · 등록 시 번호 순서로 발행') : '';
+    updateGo();
+  }
+
+  dropEl.addEventListener('click',function(){if(!busy)fileEl.click();});
+  fileEl.addEventListener('change',function(e){addFiles(e.target.files);fileEl.value='';});
+  ['dragenter','dragover'].forEach(function(ev){dropEl.addEventListener(ev,function(e){e.preventDefault();dropEl.classList.add('over');});});
+  ['dragleave','drop'].forEach(function(ev){dropEl.addEventListener(ev,function(e){e.preventDefault();dropEl.classList.remove('over');});});
+  dropEl.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files);});
+
+  function showErr(msg){errbox.className='errbox show';errbox.innerHTML=msg;}
+  function clearErr(){errbox.className='errbox';errbox.innerHTML='';}
+
+  goEl.addEventListener('click',function(){
+    if(busy)return; clearErr(); resultEl.className='result'; resultEl.innerHTML='';
+    var secret=secretEl.value.trim();
+    if(!secret){showErr('발행 비밀키를 입력하세요.');return;}
+    var todo=matched.filter(function(m){return m.cap;});
+    if(!todo.length){showErr('등록할 영상이 없습니다. (본문이 매칭된 영상이 필요해요)');return;}
+    if(typeof VercelBlobClient==='undefined'||!VercelBlobClient.upload){showErr('업로드 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');return;}
+    try{if(rememberEl.checked)localStorage.setItem('tb_publish_secret',secret);else localStorage.removeItem('tb_publish_secret');}catch(e){}
+
+    busy=true; goEl.disabled=true; progEl.className='prog show'; barEl.style.width='0%'; ptextEl.textContent='업로드 준비 중…';
+    var items=[]; var total=todo.length;
+
+    function step(i){
+      if(i>=total){ saveQueue(items); return; }
+      var m=todo[i];
+      var pathname='realestate-reels/reel-'+m.num+'-'+Date.now()+'.mp4';
+      var ctype=(/\.mov$/i.test(m.file.name))?'video/quicktime':(/\.webm$/i.test(m.file.name))?'video/webm':'video/mp4';
+      ptextEl.textContent='업로드 중 '+(i+1)+'/'+total+' · '+m.cap.term;
+      VercelBlobClient.upload(pathname, m.file, {
+        access:'public', handleUploadUrl:'/api/blob-upload-token', contentType:ctype,
+        clientPayload:JSON.stringify({secret:secret}),
+        onUploadProgress:function(p){
+          var frac=(p&&p.percentage!=null)?(p.percentage/100):0;
+          var overall=Math.round(((i+frac)/total)*100);
+          barEl.style.width=overall+'%';
+        }
+      }).then(function(result){
+        items.push({n:m.num, file:m.file.name, term:m.cap.term, caption:m.cap.caption, url:result.url, published:false});
+        barEl.style.width=Math.round(((i+1)/total)*100)+'%';
+        step(i+1);
+      }).catch(function(err){
+        busy=false; goEl.disabled=false; progEl.className='prog';
+        showErr('업로드 실패 ('+m.cap.term+'): '+((err&&err.message)?err.message:err)+'<br /><span style="color:var(--muted)">이미 올라간 것까진 아직 등록되지 않았어요. 다시 시도하면 처음부터 올라갑니다.</span>');
+      });
+    }
+
+    function saveQueue(items){
+      ptextEl.textContent='자동발행 목록에 등록 중…';
+      fetch(SAVE_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','x-publish-secret':secret},body:JSON.stringify({items:items})})
+      .then(function(res){return res.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){d={parseError:t};}return {ok:res.ok,data:d};});})
+      .then(function(r){
+        progEl.className='prog'; busy=false; goEl.disabled=false;
+        if(r.ok&&r.data&&r.data.ok){
+          resultEl.className='result show';
+          resultEl.innerHTML='<strong>'+r.data.saved+'개 등록 완료!</strong><br />매주 <strong>목요일 오전 9시</strong>부터 번호 순서대로 하나씩 자동 발행됩니다.<br />첫 발행: 다가오는 목요일 · 이후 매주 1개씩.';
+          matched=[]; render();
+        }else{
+          var d=r.data||{}; var msg=d.error||d.parseError||'알 수 없는 오류';
+          if(msg&&typeof msg==='object')msg=msg.message||JSON.stringify(msg);
+          showErr('등록 실패: '+msg);
+        }
+      }).catch(function(err){progEl.className='prog';busy=false;goEl.disabled=false;showErr('등록 요청 오류: '+((err&&err.message)?err.message:err));});
+    }
+
+    step(0);
+  });
+
+  statusBtn.addEventListener('click',function(){
+    var secret=secretEl.value.trim();
+    if(!secret){statusbox.className='statusbox show';statusbox.innerHTML='<span style="color:var(--danger)">비밀키를 먼저 입력하세요.</span>';return;}
+    statusbox.className='statusbox show'; statusbox.innerHTML='불러오는 중…';
+    fetch(STATUS_ENDPOINT,{headers:{'x-publish-secret':secret}})
+    .then(function(res){return res.text().then(function(t){var d;try{d=JSON.parse(t);}catch(e){d=null;}return {ok:res.ok,data:d};});})
+    .then(function(r){
+      if(!r.ok||!r.data||!r.data.ok){statusbox.innerHTML='<span style="color:var(--danger)">'+((r.data&&r.data.error)||'상태를 불러오지 못했습니다.')+'</span>';return;}
+      var d=r.data;
+      if(!d.items||!d.items.length){statusbox.innerHTML='아직 등록된 영상이 없습니다.';return;}
+      var head='<div style="font-weight:700;margin-bottom:8px">전체 '+d.total+'개 · 발행됨 '+d.published+' · 남음 '+d.remaining+(d.next?(' · 다음: '+d.next):'')+'</div>';
+      var rows=d.items.map(function(it){
+        var color=it.published?'#1B6B4A':'#C9A961';
+        var label=it.published?('발행됨'+(it.publishedAt?(' ('+it.publishedAt+')'):'')):'대기';
+        return '<div class="srow"><span class="dot" style="background:'+color+'"></span><span style="min-width:26px;font-weight:700">'+it.n+'</span><span>'+it.term+'</span><span style="margin-left:auto;color:var(--muted);font-size:12px">'+label+'</span></div>';
+      }).join('');
+      statusbox.innerHTML=head+rows;
+    }).catch(function(err){statusbox.innerHTML='<span style="color:var(--danger)">오류: '+((err&&err.message)?err.message:err)+'</span>';});
+  });
+
+  updateGo();
+</script>
+</body>
+</html>
