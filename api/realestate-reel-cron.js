@@ -102,7 +102,7 @@ module.exports = async (req, res) => {
   const action = (req.query && req.query.action) || '';
 
   try {
-    /* ── 등록(save): 업로드 페이지가 보낸 목록을 큐에 저장 ── */
+    /* ── 등록(save): 보낸 목록을 큐에 "이어붙이기" (파일명 기준 중복 방지 · 발행 이력 유지) ── */
     if (action === 'save') {
       if (!manualOk) { sendJson(res, 401, { ok: false, error: '등록은 비밀키(수동)로만 가능합니다.' }); return; }
       let body = req.body;
@@ -111,32 +111,37 @@ module.exports = async (req, res) => {
       const incoming = body.items;
       if (!Array.isArray(incoming) || !incoming.length) { sendJson(res, 400, { ok: false, error: '등록할 items가 없습니다.' }); return; }
 
-      // 기존 큐에서 이미 발행된 항목 상태 보존(번호 기준)
+      // 기존 큐를 읽어와, 파일명 기준으로 기존 뒤에 이어붙인다.
+      //  - 이미 있는 영상(같은 파일명): 발행 이력 유지, 아직 미발행이면 최신 정보로 갱신
+      //  - 처음 보는 영상: 새로 추가(번호 순으로 정렬해 큐 맨 뒤에)
       const prev = await readQueue();
-      const pubByN = {};
-      if (prev && Array.isArray(prev.items)) {
-        prev.items.forEach(function (it) { if (it && it.published) pubByN[String(it.n)] = it; });
-      }
+      const existing = (prev && Array.isArray(prev.items)) ? prev.items.slice() : [];
+      const byFile = {};
+      existing.forEach(function (it) { if (it && it.file) byFile[it.file] = it; });
 
-      const items = incoming.map(function (it, i) {
-        const n = String(it.n != null ? it.n : (i + 1));
-        const wasPub = pubByN[n];
-        return {
-          n: n,
+      const added = [];
+      incoming.forEach(function (it, i) {
+        const rec = {
+          n: String(it.n != null ? it.n : (i + 1)),
           file: String(it.file || ''),
           term: String(it.term || ''),
           caption: String(it.caption || ''),
           url: String(it.url || ''),
-          published: wasPub ? true : false,
-          publishedAt: wasPub ? (wasPub.publishedAt || null) : null,
-          mediaId: wasPub ? (wasPub.mediaId || null) : null,
+          published: false, publishedAt: null, mediaId: null,
         };
+        const ex = byFile[rec.file];
+        if (ex) {
+          ex.term = rec.term; ex.caption = rec.caption;
+          if (!ex.published) ex.url = rec.url;   // 미발행이면 최신 업로드 URL로 갱신
+        } else {
+          added.push(rec);
+        }
       });
-      // 번호 순 정렬
-      items.sort(function (a, b) { return (parseInt(a.n, 10) || 999) - (parseInt(b.n, 10) || 999); });
+      added.sort(function (a, b) { return (parseInt(a.n, 10) || 999) - (parseInt(b.n, 10) || 999); });
+      const merged = existing.concat(added);
 
-      await writeQueue({ items: items, savedAt: new Date().toISOString() });
-      sendJson(res, 200, { ok: true, saved: items.length });
+      await writeQueue({ items: merged, savedAt: new Date().toISOString() });
+      sendJson(res, 200, { ok: true, saved: merged.length, added: added.length });
       return;
     }
 
