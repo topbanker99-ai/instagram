@@ -80,6 +80,9 @@
     },
     "api/schedule.js": {
       "maxDuration": 300
+    },
+    "api/realestate-reel-cron.js": {
+      "maxDuration": 300
     }
   },
   "crons": [
@@ -150,6 +153,10 @@
     {
       "path": "/api/schedule?action=run",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/realestate-reel-cron",
+      "schedule": "0 0 * * 4"
     }
   ]
 }
