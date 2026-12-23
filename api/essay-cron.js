@@ -2,7 +2,7 @@
 // 탑뱅커 — 논술 기출 카드뉴스 자동 발행 (매주 1문제, 기관·회차 단위)
 //
 // 한 게시물 = 표지 + (제시자료) + (출제 배경) + 문제(길면 자동 분할) + 논술 안내(CTA).
-// 진도: Blob의 essay-progress.json 의 nextIndex (매번 +1, 끝까지 가면 0으로 순환).
+// 진도: Blob의 essay-progress.json 의 nextIndex (매번 +1). 2027-02-28 또는 마지막 문제까지 발행하면 종료(반복 없음).
 //
 // 인증:  Vercel Cron → Authorization: Bearer ${CRON_SECRET}  /  수동 → ?secret=${PUBLISH_SECRET}
 // 옵션:  ?dryrun=1 (미리보기, 발행·진도 X) · ?index=N (특정 문제 강제)
@@ -17,6 +17,7 @@ const API_VERSION = 'v23.0';
 const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
 const PRETENDARD_BASE = 'https://raw.githubusercontent.com/orioncactus/pretendard/main/packages/pretendard/dist/public/static/';
 const PROGRESS_KEY = 'essay-progress.json';
+const END_AT = Date.parse('2027-02-28T15:00:00Z');   // 2027-03-01 00:00 KST — 2/28(일)까지만 발행하고 종료(반복 없음)
 const SITE = 'www.topbanker-ai.co.kr';
 const ITEMS = (ESSAYS && ESSAYS.items) || [];
 
@@ -196,8 +197,12 @@ module.exports = async (req, res) => {
     if(!ITEMS.length) return out(500,{ok:false,error:'essays.json 문제 데이터가 없습니다.'});
     if(!process.env.IG_USER_ID||!process.env.IG_ACCESS_TOKEN) return out(500,{ok:false,error:'IG_USER_ID/IG_ACCESS_TOKEN 환경변수가 없습니다.'});
 
-    let next = await readNext();
-    if(req.query && req.query.index!=null){ const f=parseInt(req.query.index,10); if(!isNaN(f)) next=((f%ITEMS.length)+ITEMS.length)%ITEMS.length; }
+    let next = await readNext(), forced = false;
+    if(req.query && req.query.index!=null){ const f=parseInt(req.query.index,10); if(!isNaN(f)){ next=((f%ITEMS.length)+ITEMS.length)%ITEMS.length; forced=true; } }
+    // 종료: 종료일이 지났거나 모든 문제를 발행했으면 멈춤 (dryrun·index 지정은 통과)
+    if(!dryrun && !forced && (Date.now() >= END_AT || next >= ITEMS.length)){
+      return out(200,{ok:true,done:true,reason:'논술 기출 종료 — 2027-02-28까지만 발행'});
+    }
     const it = ITEMS[next % ITEMS.length];
 
     let canvasMod; try{ canvasMod=require('@napi-rs/canvas'); }catch(e){ return out(500,{ok:false,error:'@napi-rs/canvas 로드 실패: '+e.message}); }
@@ -232,8 +237,8 @@ module.exports = async (req, res) => {
     }
 
     const mediaId=await publishCarousel(imageUrls, caption);
-    await writeNext((next+1)%ITEMS.length);
-    return out(200,{ok:true,mediaId,index:next,inst:it.inst,year:it.year,cards:imageUrls.length,nextIndex:(next+1)%ITEMS.length});
+    await writeNext(next+1);   // 마지막 문제 다음에도 0으로 되돌리지 않음 → 위 종료 조건에서 멈춤
+    return out(200,{ok:true,mediaId,index:next,inst:it.inst,year:it.year,cards:imageUrls.length,nextIndex:next+1});
   }catch(err){
     return out(500,{ok:false,error:(err&&err.message)?err.message:String(err)});
   }

@@ -10,14 +10,14 @@
 //   GET ?key=<ADMIN_KEY>&action=remove&id=<campaignId>
 //       → 캠페인 삭제
 //
-// 환경변수: IG_USER_ID, IG_DM_TOKEN(또는 IG_ACCESS_TOKEN), CAMPAIGNS_ADMIN_KEY(선택, 기본값 있음), BLOB_READ_WRITE_TOKEN
+// 환경변수: IG_USER_ID, IG_DM_TOKEN(또는 IG_ACCESS_TOKEN), CAMPAIGNS_ADMIN_KEY(선택, 없으면 PUBLISH_SECRET 사용), BLOB_READ_WRITE_TOKEN
 
 const { put, list } = require('./blob-bundle.js');
 
 const API_VERSION = 'v23.0';
 const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
 const STORE_KEY = 'ig-campaigns.json';
-const ADMIN_KEY = process.env.CAMPAIGNS_ADMIN_KEY || 'camp-mgmt-7f3k9';
+const ADMIN_KEY = process.env.CAMPAIGNS_ADMIN_KEY || process.env.PUBLISH_SECRET;   // 저장소가 공개라 코드에 열쇠를 적지 않는다
 
 async function readCampaigns() {
   try {
@@ -57,7 +57,7 @@ async function resolveMediaId(IG, TOKEN, postUrl) {
 module.exports = async (req, res) => {
   const out = (s, p) => res.status(s).json(p);
   const q = req.query || {};
-  if (q.key !== ADMIN_KEY) return out(401, { ok: false, error: '인증 실패' });
+  if (!ADMIN_KEY || q.key !== ADMIN_KEY) return out(401, { ok: false, error: '인증 실패' });
 
   try {
     if (!q.action || q.action === 'list') {

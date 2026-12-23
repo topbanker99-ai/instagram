@@ -3,7 +3,7 @@
 //   GET ?pkey=<PKEY>&go=1   → 실제 발행 (1회 가드: 이미 발행됐으면 막음)
 //   GET ?pkey=<PKEY>&go=1&force=1 → 가드 무시하고 재발행
 //
-// 환경변수: IG_USER_ID, IG_ACCESS_TOKEN, BLOB_READ_WRITE_TOKEN
+// 환경변수: IG_USER_ID, IG_ACCESS_TOKEN, PUBLISH_SECRET(= PKEY), BLOB_READ_WRITE_TOKEN
 
 const { put, list } = require('./blob-bundle.js');
 
@@ -11,7 +11,7 @@ const API_VERSION = 'v23.0';
 const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
 const BASE = 'https://instagram-three-wheat.vercel.app';
 const VIDEO = BASE + '/reel-assets/gonggongchae-promo.mp4';
-const PKEY = 'promo-9x4k2v';
+const PKEY = process.env.PUBLISH_SECRET;   // 저장소가 공개라 코드에 열쇠를 적지 않는다
 const DONE_KEY = 'promo-publish-done.json';
 
 const CAPTION =
@@ -55,7 +55,7 @@ async function publishReel(IG, TOKEN, videoUrl, caption) {
 module.exports = async (req, res) => {
   const out = (s, p) => res.status(s).json(p);
   const q = req.query || {};
-  if (q.pkey !== PKEY) return out(401, { ok: false, error: '인증 실패' });
+  if (!PKEY || q.pkey !== PKEY) return out(401, { ok: false, error: '인증 실패' });
 
   const go = q.go === '1' || q.go === 'true';
   if (!go) {

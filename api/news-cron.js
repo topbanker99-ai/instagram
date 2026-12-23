@@ -218,7 +218,7 @@ module.exports = async (req, res) => {
     // 마무리(네이버 프리미엄 안내) 이미지
     if(OUTRO){ try{
       const ob=Buffer.from(OUTRO.split(',')[1],'base64');
-      const obl=await put('assets/outro.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
+      const obl=await put('assets/outro-2027.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
       imageUrls.push(obl.url);
     }catch(e){} }
     const caption=buildCaption(arts);

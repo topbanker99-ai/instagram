@@ -8,10 +8,10 @@
 //   이 크론이 일정 기간(기본 3일)이 지난 임시 파일을 지워 저장공간·요금을 줄입니다.
 //
 // 안전장치(중요):
-//   - 청소 대상 폴더: glossary/  specs/  news/  essay/  reels/  뿐입니다.
+//   - 청소 대상 폴더: glossary/  specs/  news/  essay/  reels/  chosung/  chosung-lock/  뿐입니다.
 //   - 공용 마무리 이미지(assets/outro.png)와 진도·상태 JSON(glossary-progress.json,
 //     specs-progress.json, news-posted.json, essay-progress.json, reel-progress.json,
-//     token-refresh-meta.json)은 폴더 밖에 있어 절대 지워지지 않습니다.
+//     chosung-progress.json, token-refresh-meta.json)은 폴더 밖에 있어 절대 지워지지 않습니다.
 //   - 최근(기본 3일 이내) 파일은 혹시 모를 처리중 대비로 남깁니다.
 //   - 날짜를 알 수 없는 파일은 안전을 위해 지우지 않고 남깁니다.
 //
@@ -27,7 +27,7 @@
 
 const { list, del } = require('./blob-bundle.js');
 
-const PREFIXES = ['glossary/', 'specs/', 'news/', 'essay/', 'reels/'];
+const PREFIXES = ['glossary/', 'specs/', 'news/', 'essay/', 'reels/', 'chosung/', 'chosung-lock/'];
 const DEFAULT_DAYS = 3;
 const DEL_CHUNK = 100;   // 한 번에 지우는 개수(너무 크면 시간초과 위험)
 
@@ -97,7 +97,7 @@ module.exports = async (req, res) => {
       const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
       const summary = old.length
         ? `<div><b style="color:#fff;font-size:24px">${old.length.toLocaleString()}개</b> <span style="color:#8a8a90">·</span> <b style="color:#fff">${fmtMB(delBytes)} MB</b> 정리 예정</div>
-           <div style="color:#8a8a90;font-size:13px;margin-top:6px">기준: ${days}일 지난 임시 파일 (glossary · specs · news · essay · reels)</div>`
+           <div style="color:#8a8a90;font-size:13px;margin-top:6px">기준: ${days}일 지난 임시 파일 (glossary · specs · news · essay · reels · chosung)</div>`
         : `<div style="color:#9be7ad;font-weight:600">지울 게 없습니다. 이미 깨끗합니다 ✓</div>`;
       const action = old.length
         ? `<div style="background:#16161a;border:1px solid #2a2a30;border-radius:12px;padding:14px;margin-top:12px;font-size:14px;line-height:1.6">이대로 정리하려면 주소창에서 <b style="color:#fff">&amp;dryrun=1</b> (또는 <b style="color:#fff">?dryrun=1</b>) 을 지우고 다시 접속하세요.<br>→ <b style="color:#2997ff">${old.length.toLocaleString()}개</b>를 삭제합니다. <span style="color:#8a8a90">평소엔 매주 자동 청소되므로 이 수동 실행은 처음 한 번만 하면 됩니다.</span></div>`

@@ -404,7 +404,7 @@ module.exports = async (req, res) => {
   const manual = q.secret || req.headers['x-publish-secret'];
   const cronOk = process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`;
   const manualOk = process.env.PUBLISH_SECRET && manual === process.env.PUBLISH_SECRET;
-  const previewOk = q.pkey === PREVIEW_KEY && (dryrun || q.cacheUrl);
+  const previewOk = q.pkey === PREVIEW_KEY && dryrun && !q.cacheUrl;   // 배너·배경 교체(cacheUrl)는 발행 비밀키로만
   if (!cronOk && !manualOk && !previewOk) return out(401, { ok: false, error: '인증 실패' });
 
   const forced = parseInt(q.day, 10);

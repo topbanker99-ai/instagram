@@ -267,7 +267,7 @@ module.exports = async (req, res) => {
     // 마무리(프리미엄/구독 안내) 이미지 — 모든 게시물 끝에 추가
     try{
       const ob=Buffer.from(OUTRO.split(',')[1],'base64');
-      const obl=await put('assets/outro.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
+      const obl=await put('assets/outro-2027.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
       imageUrls.push(obl.url);
     }catch(e){}
     const caption=buildCaption(post);

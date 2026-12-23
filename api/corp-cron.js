@@ -1,5 +1,5 @@
 // api/corp-cron.js
-// 탑뱅커 — 은행 기업분석 카드뉴스 자동 발행 (10일에 1개, 13개 은행 라운드로빈)
+// 탑뱅커 — 은행 기업분석 카드뉴스 자동 발행 (10일에 1개, 13개 은행 순서대로 · 2027-03-21 종료)
 //
 // 한 게시물(은행 1곳) = 캐러셀 8장:
 //   ① 표지 ② SWOT(강점·약점) ③ SWOT(기회·위협) ④ 핵심 요약 ⑤ 핵심 지표(전년대비)
@@ -21,9 +21,10 @@ const API_VERSION = 'v23.0';
 const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
 const PROGRESS_KEY = 'corp-progress.json';
 const GAP_DAYS = 10;                       // 발행 간격(일). 바꾸려면 이 숫자만 수정
+const END_AT = Date.parse('2027-03-21T15:00:00Z');   // 2027-03-22 00:00 KST — 3/21(일)까지만 발행하고 종료(반복 없음)
 const PRETENDARD_BASE = 'https://raw.githubusercontent.com/orioncactus/pretendard/main/packages/pretendard/dist/public/static/';
 
-// 발행 순서(라운드로빈) + 은행별 동적 해시태그
+// 발행 순서 + 은행별 동적 해시태그
 const BANK_ORDER = ['ibk','shinhan','kb','woori','hana','nh','sh','im','busan','gyeongnam','gwangju','jeonbuk','jeju'];
 const BANK_TAG = { ibk:'#기업은행', shinhan:'#신한은행', kb:'#국민은행', woori:'#우리은행', hana:'#하나은행', nh:'#농협은행', sh:'#수협은행', im:'#iM뱅크', busan:'#부산은행', gyeongnam:'#경남은행', gwangju:'#광주은행', jeonbuk:'#전북은행', jeju:'#제주은행' };
 
@@ -271,6 +272,11 @@ async function handler(req, res){
     if(idx<0) return out(400,{ok:false,error:'알 수 없는 은행 key. 허용: '+BANK_ORDER.join(', ')});
     const bankKey = BANK_ORDER[idx];
 
+    // 종료: 종료일이 지났거나 13개 은행을 모두 발행했으면 멈춤 (dryrun·forceBank는 통과)
+    if(!dryrun && !forceBank && (Date.now() >= END_AT || prog.nextIndex >= BANK_ORDER.length)){
+      return out(200,{ok:true, done:true, reason:'은행 기업분석 종료 — 2027-03-21까지만 발행'});
+    }
+
     // 10일 게이트 (실제 발행만, forceBank면 무시)
     if(!dryrun && !forceBank && prog.lastPublishedAt){
       const elapsed = Date.now() - new Date(prog.lastPublishedAt).getTime();
@@ -310,9 +316,9 @@ async function handler(req, res){
     }
 
     const mediaId=await publishCarousel(imageUrls, caption);
-    const nextIndex=(idx+1)%BANK_ORDER.length;
+    const nextIndex=idx+1;                 // 마지막 은행 다음에도 0으로 되돌리지 않음 → 위 종료 조건에서 멈춤
     await writeProgress(nextIndex, new Date().toISOString());
-    return out(200,{ok:true, mediaId, bank:bankKey, bankName, nextIndex, nextBank:BANK_ORDER[nextIndex], imageUrls});
+    return out(200,{ok:true, mediaId, bank:bankKey, bankName, nextIndex, nextBank:BANK_ORDER[nextIndex]||null, imageUrls});
   }catch(err){
     return out(500,{ok:false,error:(err&&err.message)?err.message:String(err)});
   }

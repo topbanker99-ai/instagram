@@ -1,11 +1,13 @@
 // api/glossary-cron.js
 // 탑뱅커 — 은행권·금융권 기출 빈출 상식 카드뉴스 자동 발행 (월·수·금 주 3회)
+//   · 2026-12-28부터 초성퀴즈(chosung-cron) 54편이 끝날 때까지는 월·금을 쉬고 수요일만 발행. 끝나면 저절로 월·수·금으로 돌아감
 //
 // 인증:
 //   - Vercel Cron: Authorization: Bearer ${CRON_SECRET}  (자동)
 //   - 수동 테스트: ?secret=${PUBLISH_SECRET}  또는  헤더 x-publish-secret
 // 옵션:
 //   - ?dryrun=1 : 카드 생성+Blob 업로드까지만 하고, 인스타 발행/진도 갱신은 하지 않음(미리보기)
+//   - ?force=1  : 초성퀴즈가 나가는 월·금에도 발행
 //
 // 환경변수: IG_USER_ID, IG_ACCESS_TOKEN, CRON_SECRET, PUBLISH_SECRET, BLOB_READ_WRITE_TOKEN
 // 의존: ./blob-bundle.js, ./glossary.json, @napi-rs/canvas
@@ -14,6 +16,7 @@ const { put, list } = require('./blob-bundle.js');
 const { buildTags } = require('./hashtags.js');
 const TERMS = require('./glossary.json');
 let OUTRO=null; try{ OUTRO=require('./outro-image.js'); }catch(e){}   // 없어도 크래시 안 나도록
+let QUIZ=null; try{ QUIZ=require('./chosung-cron.js'); }catch(e){}      // 초성퀴즈 연재 여부 확인용
 
 const PER_POST = 3;
 const API_VERSION = 'v23.0';
@@ -110,10 +113,11 @@ async function writeProgress(nextIndex){
 }
 
 /* ───────── 캡션 ───────── */
-function buildCaption(picks){
+function buildCaption(picks, quizOn){
   const lines = picks.map((t,i)=>`${CIRC[i]} ${t.name}`).join('\n');
   const tags = buildTags('glossary');
-  return `[오늘의 은행권·금융권 기출 빈출 상식]\n\n${lines}\n\n매주 월·수·금, 시험에 자주 나오는 금융·경제 상식을 카드뉴스로 정리합니다.\n캡처해두고 복습하세요.\n\n${tags}`;
+  const when = quizOn ? '매주 수요일, 시험에 자주 나오는 금융·경제 상식을 카드뉴스로 정리합니다. 월·금 아침에는 초성퀴즈가 올라옵니다.' : '매주 월·수·금, 시험에 자주 나오는 금융·경제 상식을 카드뉴스로 정리합니다.';
+  return `[오늘의 은행권·금융권 기출 빈출 상식]\n\n${lines}\n\n${when}\n캡처해두고 복습하세요.\n\n${tags}`;
 }
 
 /* ───────── IG 캐러셀 발행 (instagram-publish.js와 동일 플로우) ───────── */
@@ -146,7 +150,10 @@ module.exports = async (req, res) => {
   if(!cronOk && !manualOk) return out(401,{ok:false,error:'인증 실패'});
 
   const dryrun=req.query&&(req.query.dryrun==='1'||req.query.dryrun==='true');
+  const force=req.query&&(req.query.force==='1'||req.query.force==='true');
   try{
+    const quizOn = QUIZ ? await QUIZ.seriesOn() : false;
+    if(!dryrun && !force && QUIZ && await QUIZ.quizDay()) return out(200,{ok:true,skipped:'월·금은 초성퀴즈가 나가는 날이라 금융상식 카드는 쉽니다'});
     if(!process.env.IG_USER_ID||!process.env.IG_ACCESS_TOKEN) return out(500,{ok:false,error:'IG_USER_ID/IG_ACCESS_TOKEN 환경변수가 없습니다.'});
     let canvasMod;
     try{ canvasMod=require('@napi-rs/canvas'); }catch(e){ return out(500,{ok:false,error:'@napi-rs/canvas 로드 실패: '+e.message}); }
@@ -170,10 +177,10 @@ module.exports = async (req, res) => {
     // 마무리(프리미엄/구독 안내) 이미지 — 모든 게시물 끝에 추가
     try{
       const ob=Buffer.from(OUTRO.split(',')[1],'base64');
-      const obl=await put('assets/outro.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
+      const obl=await put('assets/outro-2027.png', ob, {access:'public',contentType:'image/png',addRandomSuffix:false,allowOverwrite:true,token:process.env.BLOB_READ_WRITE_TOKEN});
       imageUrls.push(obl.url);
     }catch(e){}
-    const caption=buildCaption(picks);
+    const caption=buildCaption(picks, quizOn);
 
     if(dryrun){
       const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');

@@ -180,7 +180,11 @@ async function buildReel(canvasMod, scenes){
           const oc=createCanvas(1080,1920); const octx=oc.getContext('2d');
           octx.fillStyle='#1D1D1F'; octx.fillRect(0,0,1080,1920);
           const img=await loadImage(Buffer.from(OUTRO.split(',')[1],'base64'));
-          octx.drawImage(img,0,Math.round((1920-1080)/2),1080,1080);
+          // 카드 맨 위 40px(모눈종이 무늬)을 위아래로 이어 붙여, 세로 화면 전체가 한 장의 노트처럼 보이게 한다
+          const oy=Math.round((1920-1080)/2);
+          for(let y=oy-40;y>-40;y-=40) octx.drawImage(img,0,0,1080,40,0,y,1080,40);
+          for(let y=oy+1080;y<1920;y+=40) octx.drawImage(img,0,0,1080,40,0,y,1080,40);
+          octx.drawImage(img,0,oy,1080,1080);
           outroFrame=oc.toBuffer('image/png');
         }
         buf=outroFrame;
